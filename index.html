@@ -281,18 +281,31 @@ function calcBalances(grants, usages) {
     }));
 }
 
-// 今年度（4月始まり）の消化日数と義務残日数を計算
-function calcObligationProgress(usages) {
-  const today = new Date();
-  const month = today.getMonth() + 1;
-  const year = today.getFullYear();
-  const fyStart = month >= 4 ? `${year}-04-01` : `${year - 1}-04-01`;
-  const fyEnd   = month >= 4 ? `${year + 1}-03-31` : `${year}-03-31`;
-  const taken = usages
-    .filter(u => u.date >= fyStart && u.date <= fyEnd)
-    .reduce((s, u) => s + u.days, 0);
-  const remaining = Math.max(0, 5 - taken);
-  return { taken, remaining, fyStart, fyEnd };
+// 年5日義務の区間。10日以上の付与日（基準日）から1年間ごとに区切る（会社の年度とは無関係）
+function calcObligationWindows(grants, usages) {
+  const today = todayStr();
+  return [...grants]
+    .filter(g => g.days >= 10)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(g => {
+      const d = parseDate(g.date);
+      const next = new Date(d.getFullYear() + 1, d.getMonth(), d.getDate());
+      const endD = new Date(next.getTime() - 86400000);
+      const end = `${endD.getFullYear()}-${String(endD.getMonth()+1).padStart(2,"0")}-${String(endD.getDate()).padStart(2,"0")}`;
+      const taken = usages
+        .filter(u => u.date >= g.date && u.date <= end)
+        .reduce((s, u) => s + u.days, 0);
+      return {
+        grant: g,
+        start: g.date,
+        end,
+        taken,
+        remaining: Math.max(0, 5 - taken),
+        daysUntilEnd: daysBetween(today, end),
+        past: end < today,
+        current: g.date <= today && end >= today,
+      };
+    });
 }
 
 function calcNextGrant(grants) {
@@ -545,7 +558,7 @@ function HomeScreen({ grants, usages, onAddGrant, onAddUsage }) {
   const totalRemaining = balances.reduce((s,b) => s+b.remaining, 0);
   const nextGrant = useMemo(() => calcNextGrant(grants), [grants]);
   const urgentBalances = balances.filter(b => b.daysUntilExpiry <= 90 && b.remaining > 0);
-  const obligation = useMemo(() => calcObligationProgress(usages), [usages]);
+  const windows = useMemo(() => calcObligationWindows(grants, usages), [grants, usages]);
 
   function formatExpiry(days) {
     if (days <= 0) return "失効済み";
@@ -631,30 +644,48 @@ function HomeScreen({ grants, usages, onAddGrant, onAddUsage }) {
         </div>
       )}
 
-      {/* 年5日義務の進捗 */}
+      {/* 年5日義務：基準日（10日以上の付与日）ごとの区間 */}
       <div style={{background:"#1c1f26",borderRadius:16,padding:"16px 20px",marginBottom:16}}>
-        <div style={{fontSize:12,color:"#8a8f9e",marginBottom:12,letterSpacing:"0.05em",textTransform:"uppercase"}}>年5日消化義務</div>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-          <span style={{fontSize:13,color:"#8a9fc0"}}>今年度消化済み</span>
-          <span style={{fontSize:16,fontWeight:700,color:"#c0c8d8"}}>
-            {obligation.taken%1===0?obligation.taken:obligation.taken.toFixed(1)}日
-          </span>
-        </div>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-          <span style={{fontSize:13,color:"#8a9fc0"}}>義務まで残り</span>
-          <span style={{fontSize:16,fontWeight:700,color:"#c0c8d8"}}>
-            {obligation.remaining%1===0?obligation.remaining:obligation.remaining.toFixed(1)}日
-          </span>
-        </div>
-        {/* プログレスバー */}
-        <div style={{background:"rgba(255,255,255,0.07)",borderRadius:99,height:6,overflow:"hidden"}}>
-          <div style={{
-            height:"100%",borderRadius:99,
-            width:`${Math.min(100, (obligation.taken/5)*100)}%`,
-            background: obligation.taken >= 5 ? "#4a9a6a" : "#4a6fa5",
-            transition:"width 0.4s ease"
-          }}/>
-        </div>
+        <div style={{fontSize:12,color:"#8a8f9e",marginBottom:12,letterSpacing:"0.05em",textTransform:"uppercase"}}>年5日消化義務（基準日ごと）</div>
+        {windows.length === 0 && (
+          <div style={{padding:"8px 0",textAlign:"center",color:"#445",fontSize:14}}>
+            10日以上の付与が登録されていません
+          </div>
+        )}
+        {windows.map(w => {
+          const done = w.taken >= 5;
+          const color = done ? "#4a9a6a" : w.past ? "#dc6440" : "#4a6fa5";
+          return (
+            <div key={w.grant.id} style={{
+              padding:"12px 0",
+              borderTop:"1px solid rgba(255,255,255,0.06)",
+              opacity: w.past && done ? 0.5 : 1
+            }}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:4}}>
+                <span style={{fontSize:14,color:"#c0c8d8"}}>
+                  {formatDate(w.start)} 〜 {formatDate(w.end)}
+                </span>
+                <span style={{fontSize:12,color:w.current?"#8a9fc0":"#556070"}}>
+                  {w.current ? "今の区間" : w.past ? "終了" : "これから"}
+                </span>
+              </div>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+                <span style={{fontSize:13,color:"#8a9fc0"}}>
+                  消化 {w.taken%1===0?w.taken:w.taken.toFixed(1)}日 / 5日
+                  {done ? "（達成）" : w.past ? `（${w.remaining}日不足）` : `（残り${w.remaining}日・あと${w.daysUntilEnd}日）`}
+                </span>
+              </div>
+              <div style={{background:"rgba(255,255,255,0.07)",borderRadius:99,height:6,overflow:"hidden"}}>
+                <div style={{
+                  height:"100%",borderRadius:99,
+                  width:`${Math.min(100, (w.taken/5)*100)}%`,
+                  background: color,
+                  transition:"width 0.4s ease"
+                }}/>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <div style={{display:"flex",gap:12}}>
