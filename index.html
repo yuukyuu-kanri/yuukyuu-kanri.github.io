@@ -559,6 +559,8 @@ function HomeScreen({ grants, usages, onAddGrant, onAddUsage }) {
   const nextGrant = useMemo(() => calcNextGrant(grants), [grants]);
   const urgentBalances = balances.filter(b => b.daysUntilExpiry <= 90 && b.remaining > 0);
   const windows = useMemo(() => calcObligationWindows(grants, usages), [grants, usages]);
+  const [showPastWindows, setShowPastWindows] = useState(false);
+  const pastCount = windows.filter(w => w.past).length;
 
   function formatExpiry(days) {
     if (days <= 0) return "失効済み";
@@ -652,7 +654,7 @@ function HomeScreen({ grants, usages, onAddGrant, onAddUsage }) {
             10日以上の付与が登録されていません
           </div>
         )}
-        {windows.map(w => {
+        {windows.filter(w => !w.past || showPastWindows).map(w => {
           const done = w.taken >= 5;
           const color = done ? "#4a9a6a" : w.past ? "#dc6440" : "#4a6fa5";
           return (
@@ -686,6 +688,15 @@ function HomeScreen({ grants, usages, onAddGrant, onAddUsage }) {
             </div>
           );
         })}
+        {pastCount > 0 && (
+          <button onClick={() => setShowPastWindows(v => !v)} style={{
+            width:"100%",padding:"10px 0 0",background:"none",border:"none",
+            borderTop:"1px solid rgba(255,255,255,0.06)",
+            color:"#556070",fontSize:13,cursor:"pointer"
+          }}>
+            {showPastWindows ? "終了した区間を隠す" : `終了した区間（${pastCount}件）を表示`}
+          </button>
+        )}
       </div>
 
       <div style={{display:"flex",gap:12}}>
