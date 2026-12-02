@@ -575,13 +575,13 @@ function HomeScreen({ grants, usages, onAddGrant, onAddUsage }) {
     <div>
       <div style={{
         background:"linear-gradient(135deg,#1a2744 0%,#2a1f4e 100%)",
-        borderRadius:20,padding:"32px 28px",marginBottom:16,textAlign:"center"
+        borderRadius:20,padding:"18px 28px",marginBottom:12,textAlign:"center"
       }}>
-        <div style={{fontSize:13,color:"#8a9fc0",letterSpacing:"0.1em",marginBottom:12}}>現在の有給残日数</div>
-        <div style={{fontSize:64,fontWeight:800,color:"#fff",lineHeight:1,letterSpacing:"-0.02em"}}>
+        <div style={{fontSize:13,color:"#8a9fc0",letterSpacing:"0.1em",marginBottom:6}}>現在の有給残日数</div>
+        <div style={{fontSize:44,fontWeight:800,color:"#fff",lineHeight:1,letterSpacing:"-0.02em"}}>
           {totalRemaining%1===0?totalRemaining:totalRemaining.toFixed(1)}
+          <span style={{fontSize:16,color:"#8a9fc0",marginLeft:6,fontWeight:600}}>日</span>
         </div>
-        <div style={{fontSize:18,color:"#8a9fc0",marginTop:6}}>日</div>
       </div>
 
       {urgentBalances.map(b => (
@@ -609,7 +609,7 @@ function HomeScreen({ grants, usages, onAddGrant, onAddUsage }) {
           const accentColor = isUrgent?"#dc6440":isWarning?"#c8a020":"#4a6fa5";
           return (
             <div key={b.grant.id} style={{
-              padding:"16px 20px",
+              padding:"10px 20px",
               borderBottom:i<balances.length-1?"1px solid rgba(255,255,255,0.06)":"none",
               display:"flex",justifyContent:"space-between",alignItems:"center"
             }}>
@@ -647,8 +647,8 @@ function HomeScreen({ grants, usages, onAddGrant, onAddUsage }) {
       )}
 
       {/* 年5日義務：基準日（10日以上の付与日）ごとの区間 */}
-      <div style={{background:"#1c1f26",borderRadius:16,padding:"16px 20px",marginBottom:16}}>
-        <div style={{fontSize:12,color:"#8a8f9e",marginBottom:12,letterSpacing:"0.05em",textTransform:"uppercase"}}>年5日消化義務（基準日ごと）</div>
+      <div style={{background:"#1c1f26",borderRadius:16,padding:"10px 16px",marginBottom:12}}>
+        <div style={{fontSize:11,color:"#8a8f9e",marginBottom:4,letterSpacing:"0.05em",textTransform:"uppercase"}}>年5日消化義務（基準日ごと）</div>
         {windows.length === 0 && (
           <div style={{padding:"8px 0",textAlign:"center",color:"#445",fontSize:14}}>
             10日以上の付与が登録されていません
@@ -659,25 +659,23 @@ function HomeScreen({ grants, usages, onAddGrant, onAddUsage }) {
           const color = done ? "#4a9a6a" : w.past ? "#dc6440" : "#4a6fa5";
           return (
             <div key={w.grant.id} style={{
-              padding:"12px 0",
+              padding:"6px 0",
               borderTop:"1px solid rgba(255,255,255,0.06)",
               opacity: w.past && done ? 0.5 : 1
             }}>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:4}}>
-                <span style={{fontSize:14,color:"#c0c8d8"}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8}}>
+                <span style={{fontSize:13,color:"#c0c8d8"}}>
                   {formatDate(w.start)} 〜 {formatDate(w.end)}
+                  <span style={{fontSize:11,color:w.current?"#8a9fc0":"#556070",marginLeft:6}}>
+                    {w.current ? "今" : w.past ? "終了" : "これから"}
+                  </span>
                 </span>
-                <span style={{fontSize:12,color:w.current?"#8a9fc0":"#556070"}}>
-                  {w.current ? "今の区間" : w.past ? "終了" : "これから"}
-                </span>
-              </div>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-                <span style={{fontSize:13,color:"#8a9fc0"}}>
-                  消化 {w.taken%1===0?w.taken:w.taken.toFixed(1)}日 / 5日
-                  {done ? "（達成）" : w.past ? `（${w.remaining}日不足）` : `（残り${w.remaining}日・あと${w.daysUntilEnd}日）`}
+                <span style={{fontSize:12,color:"#8a9fc0",whiteSpace:"nowrap"}}>
+                  {w.taken%1===0?w.taken:w.taken.toFixed(1)}/5日
+                  {done ? " 達成" : w.past ? ` ${w.remaining}日不足` : ` あと${w.daysUntilEnd}日`}
                 </span>
               </div>
-              <div style={{background:"rgba(255,255,255,0.07)",borderRadius:99,height:6,overflow:"hidden"}}>
+              <div style={{background:"rgba(255,255,255,0.07)",borderRadius:99,height:4,overflow:"hidden",marginTop:5}}>
                 <div style={{
                   height:"100%",borderRadius:99,
                   width:`${Math.min(100, (w.taken/5)*100)}%`,
